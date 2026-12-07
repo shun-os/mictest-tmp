@@ -42,6 +42,9 @@
         <label>読む文
             <select id="sentence-select"></select>
         </label>
+        <label class="check"><span><input type="checkbox" id="measure-noise"> 周りの音を測る</span>
+            <span class="note">iPhoneでは、測ると音声認識が動かないことがあります</span>
+        </label>
     </div>
 
     <div class="sentence" id="sentence"></div>
@@ -53,6 +56,7 @@
     <div class="status" id="status" aria-live="polite">「開始」を押すと、最初の3秒で周りの音を測ります</div>
     <div class="meter" aria-hidden="true"><i id="meter"></i></div>
     <div class="note" id="device"></div>
+    <div class="note" id="steps"></div>
     <div class="box" id="heard">認識した文がここに出ます</div>
 
     <h2>記録</h2>
@@ -73,6 +77,6 @@
         1回では運に左右されるので、同じ条件で3回ほど試してください。
     </p>
 
-    <script src="mictest.js?v=3"></script>
+    <script src="mictest.js?v=4"></script>
 </body>
 </html>

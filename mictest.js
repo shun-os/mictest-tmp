@@ -14,6 +14,18 @@ const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const IS_MOBILE = navigator.userAgentData?.mobile ?? /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
 // iPhone の Chrome などは中身が Safari と同じで、音声認識が何も返さない
 const IS_IOS_OTHER_BROWSER = /CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+// iPhone・iPad(iPadはMacと名乗ることがある)
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
+// iPhone では、周りの音を測ると音声認識が何も返さないことがあるので、最初は外しておく
+$('measure-noise').checked = !IS_IOS;
+
+// 音声認識がどこまで動いたかを表示する(動かないときの原因探し用)
+function note(step) {
+    if (!session) return;
+    session.steps.push(step);
+    $('steps').textContent = `音声認識: ${session.steps.join(' → ')}`;
+}
 
 let session = null; // 測定中の状態
 
@@ -90,7 +102,7 @@ async function startMeter() {
 function setRunning(running) {
     $('start').disabled = running;
     $('stop').disabled = true;
-    ['place', 'mic', 'voice', 'sentence-select'].forEach((id) => { $(id).disabled = running; });
+    ['place', 'mic', 'voice', 'sentence-select', 'measure-noise'].forEach((id) => { $(id).disabled = running; });
 }
 
 function finish(message) {
@@ -107,7 +119,13 @@ function startRecognition() {
     recognition.interimResults = true;
 
     let interim = '';
+    recognition.onstart = () => note('開始');
+    recognition.onspeechstart = () => note('声を検出');
     recognition.onresult = (event) => {
+        if (!session.gotResult) {
+            session.gotResult = true;
+            note('文字を受信');
+        }
         interim = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
             const text = event.results[i][0].transcript;
@@ -118,10 +136,13 @@ function startRecognition() {
         $('heard').textContent = session.finalText + interim;
     };
     recognition.onerror = (event) => {
+        note(`エラー(${event.error})`);
         // 「声がない」は結果として0%を記録する。それ以外は測定できていない
         if (event.error !== 'no-speech' && event.error !== 'aborted') session.error = event.error;
     };
     recognition.onend = () => {
+        if (!session) return;
+        note('終了');
         if (session.error) {
             const reasons = {
                 'network': '音声認識に接続できません。対応したブラウザで開いているか、通信を確認してください',
@@ -143,7 +164,10 @@ function startRecognition() {
         $('stop').disabled = false;
         $('status').textContent = '上の文を読んでください。読み終わったら「読み終わった」を押します';
     };
-    recognition.onaudiostart = askToRead;
+    recognition.onaudiostart = () => {
+        note('音を受信');
+        askToRead();
+    };
     readyTimer = setTimeout(askToRead, 3000); // 合図が来ないブラウザ用
     recognition.start();
     session.recognition = recognition;
@@ -160,8 +184,19 @@ $('start').addEventListener('click', async () => {
         return;
     }
     setRunning(true);
-    session = { noise: [], voice: [], reading: false, finalText: '', interim: '', error: '', stopping: false };
+    session = { noise: [], voice: [], reading: false, finalText: '', interim: '', error: '', stopping: false, steps: [], gotResult: false };
     $('heard').textContent = '';
+    $('steps').textContent = '';
+
+    if (!$('measure-noise').checked) {
+        // 押したその場で始める(iPhone は、ボタンを押した直後でないと音声認識が動かないことがある)
+        session.reading = true;
+        session.noNoise = true;
+        $('status').textContent = '準備しています。まだ読まないでください…';
+        startRecognition();
+        return;
+    }
+
     try {
         session.stopMeter = await startMeter();
     } catch (e) {
@@ -210,7 +245,7 @@ function save() {
     if (noise <= -120) noise = null;
     if (voice <= -120) voice = null;
     // マイクから音が取れていなければ、0%として残さない
-    if (noise === null && !heard) {
+    if (!session.noNoise && noise === null && !heard) {
         finish('マイクの音が取れませんでした。ページを読み込み直してから、もう一度試してください');
         return;
     }
@@ -220,7 +255,7 @@ function save() {
         new Date().toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' }),
         $('place').value, $('mic').value, $('voice').value,
         `文${Number($('sentence-select').value) + 1}`,
-        noise ?? '-', voice ?? '-', noise === null || voice === null ? '-' : voice - noise,
+        session.noNoise ? '測らず' : (noise ?? '-'), voice ?? '-', noise === null || voice === null ? '-' : voice - noise,
         `${score}%`,
         heard || '(何も認識できず)',
     ];
