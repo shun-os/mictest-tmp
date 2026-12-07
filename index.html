@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>マイク比較 - After Talk</title>
+    <style>
+        body { font-family: sans-serif; margin: 0 auto; padding: 16px; max-width: 960px; color: #222; }
+        h1 { font-size: 1.3rem; }
+        label { display: inline-flex; flex-direction: column; gap: 4px; margin: 0 12px 12px 0; font-size: .85rem; }
+        select, button { font: inherit; padding: 8px 12px; }
+        button { cursor: pointer; }
+        button:disabled { cursor: default; opacity: .45; }
+        .sentence { font-size: 1.4rem; font-weight: bold; line-height: 1.7; border: 2px solid #f2a0a5; border-radius: 10px; padding: 14px; }
+        .actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+        .status { font-weight: bold; font-size: 1.1rem; min-height: 1.5em; }
+        .meter { height: 14px; background: #eee; border-radius: 7px; overflow: hidden; }
+        .meter i { display: block; height: 100%; width: 0; background: #ef6c98; }
+        .box { background: #f6f6f6; border-radius: 8px; padding: 10px 14px; min-height: 2.5em; margin: 8px 0; }
+        .scroll { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; min-width: 720px; font-size: .85rem; }
+        th, td { border: 1px solid #999; padding: 6px 8px; text-align: left; vertical-align: top; }
+        th { background: #fde8ef; }
+        .note { font-size: .8rem; color: #666; }
+    </style>
+</head>
+<body>
+
+    <h1>マイク比較</h1>
+    <p class="note">同じ文を、条件を変えて読んで比べます。AndroidとパソコンはChrome、iPhoneはSafariで開いてください。スマホでは、読んでいる間の声の大きさは測りません。音声は文字にするために、ブラウザの会社(ChromeはGoogle、SafariはApple)に送られます。録音は保存せず、結果はこのブラウザの中にだけ残ります。</p>
+
+    <div>
+        <label>場所
+            <select id="place"><option>静かな部屋</option><option>教室</option><option>映画館・ロビー</option><option>フードコート・店内</option><option>屋外・帰り道</option></select>
+        </label>
+        <label>マイク
+            <select id="mic"><option>内蔵マイク</option><option>イヤホンのマイク</option><option>ピンマイク</option><option>スマホ</option></select>
+        </label>
+        <label>声の大きさ
+            <select id="voice"><option>普通の声</option><option>小声</option><option>ささやき声</option></select>
+        </label>
+        <label>読む文
+            <select id="sentence-select"></select>
+        </label>
+    </div>
+
+    <div class="sentence" id="sentence"></div>
+
+    <div class="actions">
+        <button type="button" id="start">開始</button>
+        <button type="button" id="stop" disabled>読み終わった</button>
+    </div>
+    <div class="status" id="status" aria-live="polite">「開始」を押すと、最初の3秒で周りの音を測ります</div>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <div class="note" id="device"></div>
+    <div class="box" id="heard">認識した文がここに出ます</div>
+
+    <h2>記録</h2>
+    <div class="actions">
+        <button type="button" id="copy">表をコピー</button>
+        <button type="button" id="undo">最後の1件を消す</button>
+        <span id="copy-status" aria-live="polite"></span>
+    </div>
+    <div class="scroll">
+        <table>
+            <thead id="head"></thead>
+            <tbody id="rows"></tbody>
+        </table>
+    </div>
+    <p class="note">
+        正しさは、読む文と認識した文の文字の違いから計算します(句読点は無視)。漢字とかなの書き方が違うだけでも下がるので、認識した文も見てください。<br>
+        声と周りの差(dB)が大きいほど、声が雑音に埋もれていません。同じパソコンとマイクの中で比べる目安です。<br>
+        1回では運に左右されるので、同じ条件で3回ほど試してください。
+    </p>
+
+    <script src="mictest.js"></script>
+</body>
+</html>
