@@ -133,6 +133,16 @@ function startRecognition() {
             recognition.start(); // 途中で勝手に終わった場合は続ける
         }
     };
+    // 実際に聞き始めてから読んでもらう(スマホは聞き始めるまで時間がかかり、最初の言葉を取りこぼす)
+    let readyTimer = null;
+    const askToRead = () => {
+        clearTimeout(readyTimer);
+        if (!session || session.stopping || !$('stop').disabled) return;
+        $('stop').disabled = false;
+        $('status').textContent = '上の文を読んでください。読み終わったら「読み終わった」を押します';
+    };
+    recognition.onaudiostart = askToRead;
+    readyTimer = setTimeout(askToRead, 3000); // 合図が来ないブラウザ用
     recognition.start();
     session.recognition = recognition;
 }
@@ -160,9 +170,8 @@ $('start').addEventListener('click', async () => {
             session.stopMeter();
             session.stopMeter = null;
         }
+        $('status').textContent = '準備しています。まだ読まないでください…';
         startRecognition();
-        $('stop').disabled = false;
-        $('status').textContent = '上の文を読んでください。読み終わったら「読み終わった」を押します';
     }, NOISE_MS);
 });
 
@@ -193,6 +202,11 @@ function save() {
     // -120dBは音がまったく取れていない値なので、測れなかったものとして扱う
     if (noise <= -120) noise = null;
     if (voice <= -120) voice = null;
+    // マイクから音が取れていなければ、0%として残さない
+    if (noise === null && !heard) {
+        finish('マイクの音が取れませんでした。ページを読み込み直してから、もう一度試してください');
+        return;
+    }
     const score = accuracy(expected, heard);
 
     const row = [
