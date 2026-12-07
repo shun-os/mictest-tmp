@@ -12,6 +12,8 @@ const $ = (id) => document.getElementById(id);
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 // スマホでは、音量を測るマイクを開いたままだと音声認識がマイクを使えないことがある
 const IS_MOBILE = navigator.userAgentData?.mobile ?? /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+// iPhone の Chrome などは中身が Safari と同じで、音声認識が何も返さない
+const IS_IOS_OTHER_BROWSER = /CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
 
 let session = null; // 測定中の状態
 
@@ -145,6 +147,11 @@ function startRecognition() {
     readyTimer = setTimeout(askToRead, 3000); // 合図が来ないブラウザ用
     recognition.start();
     session.recognition = recognition;
+}
+
+if (IS_IOS_OTHER_BROWSER) {
+    $('status').textContent = 'iPhoneのこのブラウザでは音声認識が使えません。Safariで開いてください';
+    $('start').disabled = true;
 }
 
 $('start').addEventListener('click', async () => {
